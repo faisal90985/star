@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { adCategories } from '@/app/lib/types';
 import { AD_EXPIRY_HOURS } from '@/app/lib/data';
 import Image from 'next/image';
@@ -116,12 +116,17 @@ const AdFormDialog = ({ isOpen, onOpenChange, onSave }: AdFormDialogProps) => {
                                 }}
                             />
                         </FormControl>
+                         {imagePreview && (
+                          <FormDescription>
+                            For best results, use a 4:3 aspect ratio image.
+                          </FormDescription>
+                        )}
                         <FormMessage />
                     </FormItem>
                 )}
             />
              {imagePreview && (
-                <div className="relative w-full h-48 rounded-md overflow-hidden">
+                <div className="relative w-full aspect-[4/3] rounded-md overflow-hidden border">
                     <Image src={imagePreview} alt="Image preview" fill style={{ objectFit: 'cover' }} />
                 </div>
             )}
