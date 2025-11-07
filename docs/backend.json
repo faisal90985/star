@@ -1,0 +1,424 @@
+{
+  "entities": {
+    "Villa": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Villa",
+      "type": "object",
+      "description": "Represents a villa in the Saima Villas community.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the villa. This is typically the villa number (e.g., A-01)."
+        },
+        "category": {
+          "type": "string",
+          "description": "The category or size of the villa (e.g., 120 ONE UNIT, 240)."
+        },
+        "street": {
+          "type": "string",
+          "description": "The street name where the villa is located."
+        },
+        "block": {
+          "type": "string",
+          "description": "The block where the villa is located (e.g., A, B)."
+        },
+        "ownerName": {
+          "type": "string",
+          "description": "The name of the villa owner."
+        },
+        "mapLink": {
+          "type": "string",
+          "description": "A link to a map showing the villa's location.",
+          "format": "uri"
+        }
+      },
+      "required": [
+        "id",
+        "category",
+        "street",
+        "block"
+      ]
+    },
+    "Advertisement": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Advertisement",
+      "type": "object",
+      "description": "Represents a community advertisement.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the advertisement."
+        },
+        "title": {
+          "type": "string",
+          "description": "The title of the advertisement."
+        },
+        "description": {
+          "type": "string",
+          "description": "The description of the advertisement."
+        },
+        "phone": {
+          "type": "string",
+          "description": "The contact phone number for the advertisement."
+        },
+        "category": {
+          "type": "string",
+          "description": "The category of the advertisement (e.g., Property, Food)."
+        },
+        "expiry": {
+          "type": "number",
+          "description": "Timestamp representing the advertisement's expiry date."
+        },
+        "poolTime": {
+          "type": "string",
+          "description": "The time of pool if the category is car pooling."
+        },
+        "poolSeats": {
+          "type": "number",
+          "description": "Number of seats if the category is car pooling."
+        },
+        "poolArea": {
+          "type": "string",
+          "description": "Area to go if the category is car pooling."
+        },
+        "poolCharges": {
+          "type": "number",
+          "description": "Per seat charges if the category is car pooling."
+        },
+        "poolCar": {
+          "type": "string",
+          "description": "Car make & model if the category is car pooling."
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "description",
+        "phone",
+        "category",
+        "expiry"
+      ]
+    },
+    "ManagementPost": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ManagementPost",
+      "type": "object",
+      "description": "Represents a post from the management.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the management post."
+        },
+        "type": {
+          "type": "string",
+          "description": "The type of post (e.g., Announcement, Duty Timings)."
+        },
+        "title": {
+          "type": "string",
+          "description": "The title of the management post."
+        },
+        "content": {
+          "type": "string",
+          "description": "The content of the management post."
+        },
+        "timestamp": {
+          "type": "number",
+          "description": "Timestamp representing when the post was created."
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "title",
+        "content"
+      ]
+    },
+    "Complaint": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Complaint",
+      "type": "object",
+      "description": "Represents a complaint submitted by a resident.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the complaint."
+        },
+        "villa": {
+          "type": "string",
+          "description": "The villa number of the resident submitting the complaint."
+        },
+        "title": {
+          "type": "string",
+          "description": "The title of the complaint."
+        },
+        "description": {
+          "type": "string",
+          "description": "Detailed description of the complaint."
+        },
+        "noted": {
+          "type": "boolean",
+          "description": "Indicates if the complaint has been noted by management."
+        },
+        "resolved": {
+          "type": "boolean",
+          "description": "Indicates if the complaint has been resolved."
+        },
+        "timestamp": {
+          "type": "number",
+          "description": "Timestamp representing when the complaint was submitted."
+        },
+        "resolvedDate": {
+          "type": "number",
+          "description": "Timestamp representing when the complaint was resolved."
+        }
+      },
+      "required": [
+        "id",
+        "villa",
+        "title",
+        "description"
+      ]
+    },
+    "EmergencyContact": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "EmergencyContact",
+      "type": "object",
+      "description": "Represents an emergency contact.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the emergency contact."
+        },
+        "type": {
+          "type": "string",
+          "description": "The type of contact (e.g., Plumber, Electrician)."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the contact person or service."
+        },
+        "phone": {
+          "type": "string",
+          "description": "The phone number of the emergency contact."
+        },
+        "description": {
+          "type": "string",
+          "description": "Additional notes or description for the contact."
+        },
+        "likes": {
+          "type": "number",
+          "description": "The number of likes for this contact."
+        },
+        "dislikes": {
+          "type": "number",
+          "description": "The number of dislikes for this contact."
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "name",
+        "phone"
+      ]
+    },
+    "ApprovedPhone": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ApprovedPhone",
+      "type": "object",
+      "description": "Represents a phone number approved for posting content.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the approved phone number."
+        },
+        "phone": {
+          "type": "string",
+          "description": "The approved phone number."
+        }
+      },
+      "required": [
+        "id",
+        "phone"
+      ]
+    },
+    "ManagementPassword": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ManagementPassword",
+      "type": "object",
+      "description": "Stores the management password.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the password entry."
+        },
+        "password": {
+          "type": "string",
+          "description": "The management password."
+        }
+      },
+      "required": [
+        "id",
+        "password"
+      ]
+    },
+    "MartStatus": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "MartStatus",
+      "type": "object",
+      "description": "Stores the on/off status of Saima Mart.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for mart status entry."
+        },
+        "isOpen": {
+          "type": "boolean",
+          "description": "Boolean value indicating whether the mart is open (true) or closed (false)."
+        }
+      },
+      "required": [
+        "id",
+        "isOpen"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/villas/{villaId}",
+        "definition": {
+          "entityName": "Villa",
+          "schema": {
+            "$ref": "#/backend/entities/Villa"
+          },
+          "description": "Stores villa details. The document ID is the villa number (e.g., A-01).",
+          "params": [
+            {
+              "name": "villaId",
+              "description": "The unique identifier for the villa (e.g., A-01)."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/advertisements/{advertisementId}",
+        "definition": {
+          "entityName": "Advertisement",
+          "schema": {
+            "$ref": "#/backend/entities/Advertisement"
+          },
+          "description": "Stores community advertisements.",
+          "params": [
+            {
+              "name": "advertisementId",
+              "description": "The unique identifier for the advertisement."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/management_posts/{managementPostId}",
+        "definition": {
+          "entityName": "ManagementPost",
+          "schema": {
+            "$ref": "#/backend/entities/ManagementPost"
+          },
+          "description": "Stores posts from the management.",
+          "params": [
+            {
+              "name": "managementPostId",
+              "description": "The unique identifier for the management post."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/complaints/{complaintId}",
+        "definition": {
+          "entityName": "Complaint",
+          "schema": {
+            "$ref": "#/backend/entities/Complaint"
+          },
+          "description": "Stores complaints submitted by residents.",
+          "params": [
+            {
+              "name": "complaintId",
+              "description": "The unique identifier for the complaint."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/emergency_contacts/{emergencyContactId}",
+        "definition": {
+          "entityName": "EmergencyContact",
+          "schema": {
+            "$ref": "#/backend/entities/EmergencyContact"
+          },
+          "description": "Stores emergency contact information.",
+          "params": [
+            {
+              "name": "emergencyContactId",
+              "description": "The unique identifier for the emergency contact."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/approved_phones/{phoneId}",
+        "definition": {
+          "entityName": "ApprovedPhone",
+          "schema": {
+            "$ref": "#/backend/entities/ApprovedPhone"
+          },
+          "description": "Stores phone numbers approved for posting content. Used for authorization independence in advertisement creation.",
+          "params": [
+            {
+              "name": "phoneId",
+              "description": "The unique identifier for the approved phone number."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/management_password/{passwordId}",
+        "definition": {
+          "entityName": "ManagementPassword",
+          "schema": {
+            "$ref": "#/backend/entities/ManagementPassword"
+          },
+          "description": "Stores the management password. The existence of this document grants management access.",
+          "params": [
+            {
+              "name": "passwordId",
+              "description": "The unique identifier for the password entry."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/mart_status/{statusId}",
+        "definition": {
+          "entityName": "MartStatus",
+          "schema": {
+            "$ref": "#/backend/entities/MartStatus"
+          },
+          "description": "Stores the on/off status of Saima Mart.",
+          "params": [
+            {
+              "name": "statusId",
+              "description": "The unique identifier for the mart status entry."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "This Firestore structure is designed to support the Saima Connect application, focusing on a community portal with features such as villa location, advertisements, management updates, complaints, and emergency contacts. It leverages structural segregation and denormalization to ensure security and QAPs while following DBAC principles.\n\n1.  **Authorization Independence and QAPs:**\n    *   **Advertisements:** The `advertisements` collection stores all advertisement data. To enable secure listing (QAP) and authorization independence, the `ApprovedPhone` collection contains a list of approved phone numbers. Security rules will check for the existence of a phone number in the `approved_phones` collection to allow ad creation. Admins manage `approved_phones`. This removes the need for complex `get()` calls in rules and enables secure `list` operations.\n    *   **Complaints:** Similar to advertisements, complaints are stored in the `complaints` collection.  Security rules will require users to provide the villa number associated with their account to create a complaint. Management roles (defined via `management_password`) will be able to update the `noted` and `resolved` status.\n    *   **Emergency Contacts:** Emergency contact information is stored in `emergency_contacts` collection. Only admin and mangement can add data. This ensure the access control.\n    *   **Management Posts:** Management posts stored in `management_posts` collection.Only admin and mangement can add data. This ensure the access control.\n\n2.  **Structural Segregation:**\n    *   Separate collections are used for different data types (villas, advertisements, complaints, emergency contacts, management posts, approved phones, management password, mart status), ensuring that each collection has a homogeneous security posture.\n    *   Private user data (if any were present) would be stored in `/users/{userId}` subcollections.\n\n3.  **Access Modeling:**\n    *   **Global Roles (DBAC):** The existence of a document in the `/management_password` collection determines management access.\n\n4.  **Data Clarity and Predictability:**\n    *   Each document includes the necessary fields as described in entity definitions.\n\nIn summary, this structure prioritizes security and scalability by using structural segregation to simplify rules, denormalization for authorization independence, and clear access models for different data types."
+  }
+}

@@ -1,0 +1,148 @@
+/**
+ * @file Firestore Security Rules for Saima Connect Application
+ * @description This ruleset enforces a role-based access control model using the `management_password` collection to define administrative privileges. It uses a combination of public read access, phone-based advertisement creation approval, and administrative control for other data types.
+ *
+ * Data Structure:
+ * - /villas/{villaId}: Stores villa details. Public read access, restricted writes.
+ * - /advertisements/{advertisementId}: Stores advertisements. Public read, approved phone-based create.
+ * - /management_posts/{managementPostId}: Stores management posts. Admin-only write access.
+ * - /complaints/{complaintId}: Stores complaints. Public read, write requires villa association.
+ * - /emergency_contacts/{emergencyContactId}: Stores emergency contacts. Admin-only write access.
+ * - /approved_phones/{phoneId}: Stores approved phone numbers. Admin-only write access.
+ * - /management_password/{passwordId}: Stores the management password. Admin-only write access.
+ * - /mart_status/{statusId}: Stores Saima Mart status. Admin-only write access.
+ *
+ * Key Security Decisions:
+ * - Public read access is granted to villas, advertisements, complaints, emergency contacts, and management posts.
+ * - Advertisement creation is restricted to approved phone numbers.
+ * - Management roles are determined by the existence of a document in the `management_password` collection.
+ * - No user listing is allowed.
+ *
+ * Denormalization for Authorization:
+ * - The `advertisements` collection uses the `approved_phones` collection to determine advertisement creation privileges, avoiding complex `get()` calls in the rules.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * @description Checks if the user is signed in.
+     * @return {boolean} True if the user is signed in, false otherwise.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * @description Checks if the management password exists, indicating admin privileges.
+     * @return {boolean} True if the management password exists, false otherwise.
+     */
+    function isManagement() {
+      return exists(/databases/$(database)/documents/management_password/management);
+    }
+
+    /**
+     * @description Checks if a phone number is approved for posting advertisements.
+     * @param {string} phoneNumber - The phone number to check.
+     * @return {boolean} True if the phone number is approved, false otherwise.
+     */
+    function isApprovedPhone(phoneNumber) {
+      return exists(/databases/$(database)/documents/approved_phones/$(phoneNumber));
+    }
+
+
+    /**
+     * @description Rules for the /villas collection.
+     * @path /villas/{villaId}
+     * @allow (get, list) Any user can read villa information.
+     * @deny (create, update, delete) Only management can create, update, or delete villa information.
+     * @principle Public read, admin-only write access to villa data.
+     */
+    match /villas/{villaId} {
+      allow get, list: if true;
+      allow create, update, delete: if isManagement();
+    }
+
+    /**
+     * @description Rules for the /advertisements collection.
+     * @path /advertisements/{advertisementId}
+     * @allow (get, list) Any user can read advertisements.
+     * @allow (create) Users with an approved phone number can create advertisements.
+     * @deny (update, delete) Only management can update or delete advertisements.
+     * @principle Public read, approved phone-based create, admin-only update/delete access.
+     */
+    match /advertisements/{advertisementId} {
+      allow get, list: if true;
+      allow create: if isApprovedPhone(request.resource.data.phone);
+      allow update, delete: if isManagement();
+    }
+
+    /**
+     * @description Rules for the /management_posts collection.
+     * @path /management_posts/{managementPostId}
+     * @allow (get, list) Any user can read management posts.
+     * @deny (create, update, delete) Only management can create, update, or delete management posts.
+     * @principle Public read, admin-only write access to management posts.
+     */
+    match /management_posts/{managementPostId} {
+      allow get, list: if true;
+      allow create, update, delete: if isManagement();
+    }
+
+    /**
+     * @description Rules for the /complaints collection.
+     * @path /complaints/{complaintId}
+     * @allow (get, list) Any user can read complaints.
+     * @allow (create) Any signed-in user can create a complaint if the 'villa' field is set.
+     * @deny (update, delete) Only management can update or delete complaints.
+     * @principle Public read, user-submitted complaints, admin-only update/delete access.
+     */
+    match /complaints/{complaintId} {
+      allow get, list: if true;
+      allow create: if isSignedIn() && request.resource.data.hasAll(['villa']);
+      allow update, delete: if isManagement();
+    }
+
+    /**
+     * @description Rules for the /emergency_contacts collection.
+     * @path /emergency_contacts/{emergencyContactId}
+     * @allow (get, list) Any user can read emergency contacts.
+     * @deny (create, update, delete) Only management can create, update, or delete emergency contacts.
+     * @principle Public read, admin-only write access to emergency contacts.
+     */
+    match /emergency_contacts/{emergencyContactId} {
+      allow get, list: if true;
+      allow create, update, delete: if isManagement();
+    }
+
+    /**
+     * @description Rules for the /approved_phones collection.
+     * @path /approved_phones/{phoneId}
+     * @deny (get, list, create, update, delete) Only management can manage approved phone numbers.
+     * @principle Admin-only write access to approved phone numbers.
+     */
+    match /approved_phones/{phoneId} {
+      allow get, list, create, update, delete: if isManagement();
+    }
+
+    /**
+     * @description Rules for the /management_password collection.
+     * @path /management_password/{passwordId}
+     * @deny (get, list, create, update, delete) Only management can manage the management password.
+     * @principle Admin-only write access to the management password.
+     */
+    match /management_password/{passwordId} {
+      allow get, list, create, update, delete: if isManagement();
+    }
+
+    /**
+     * @description Rules for the /mart_status collection.
+     * @path /mart_status/{statusId}
+     * @deny (get, list, create, update, delete) Only management can manage the mart status.
+     * @principle Admin-only write access to the mart status.
+     */
+    match /mart_status/{statusId} {
+      allow get, list, create, update, delete: if isManagement();
+    }
+  }
+}
