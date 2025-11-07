@@ -3,10 +3,12 @@
 
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Phone, Clock } from 'lucide-react';
+import { Phone, Clock, MessageSquare } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import type { Ad } from '@/app/lib/types';
 import Image from 'next/image';
 import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
 
 interface AdCardProps {
   ad: Ad;
@@ -33,6 +35,9 @@ const AdCard = ({ ad, featured = false }: AdCardProps) => {
     if (interval > 1) return `${Math.floor(interval)}m ago`;
     return "just now";
   }
+
+  // Basic phone number cleanup for WhatsApp link
+  const whatsappNumber = ad.phone.replace(/[^0-9]/g, '');
 
   return (
       <Card className={cn(
@@ -62,17 +67,36 @@ const AdCard = ({ ad, featured = false }: AdCardProps) => {
           <p className="text-sm text-muted-foreground line-clamp-3">{ad.description}</p>
         </CardContent>
         <CardFooter className="bg-muted/50 p-4 flex justify-between items-center text-sm">
-          <div className="flex items-center gap-2 font-semibold text-primary">
-              <Phone className="w-4 h-4"/>
-              <span>{ad.phone}</span>
-          </div>
-          <div className={cn(
-              "flex items-center gap-1.5 font-medium",
-              hoursLeft < 6 ? 'text-destructive' : 'text-muted-foreground'
-              )}>
-              <Clock className="w-4 h-4"/>
-              <span>{hoursLeft}h left</span>
-          </div>
+            <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" className="font-semibold text-primary p-2 h-auto -ml-2">
+                        <Phone className="w-4 h-4 mr-2"/>
+                        <span>{ad.phone}</span>
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent>
+                    <DropdownMenuItem asChild>
+                        <a href={`tel:${ad.phone}`} className="cursor-pointer">
+                            <Phone className="mr-2 h-4 w-4" />
+                            <span>Call</span>
+                        </a>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                        <a href={`https://wa.me/${whatsappNumber}`} target="_blank" rel="noopener noreferrer" className="cursor-pointer">
+                            <MessageSquare className="mr-2 h-4 w-4" />
+                            <span>WhatsApp</span>
+                        </a>
+                    </DropdownMenuItem>
+                </DropdownMenuContent>
+            </DropdownMenu>
+
+            <div className={cn(
+                "flex items-center gap-1.5 font-medium",
+                hoursLeft < 6 ? 'text-destructive' : 'text-muted-foreground'
+                )}>
+                <Clock className="w-4 h-4"/>
+                <span>{hoursLeft}h left</span>
+            </div>
         </CardFooter>
       </Card>
   );
