@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Phone, Clock } from 'lucide-react';
 import type { Ad } from '@/app/lib/types';
 import { Timestamp } from 'firebase/firestore';
+import Image from 'next/image';
 
 interface AdCardProps {
   ad: Ad;
@@ -18,6 +19,16 @@ const AdCard = ({ ad }: AdCardProps) => {
 
   return (
       <Card className="flex flex-col">
+        {ad.imageUrl && (
+            <div className="relative w-full h-48">
+                <Image
+                    src={ad.imageUrl}
+                    alt={ad.title}
+                    fill
+                    className="object-cover rounded-t-lg"
+                />
+            </div>
+        )}
         <CardHeader>
           <div className="flex justify-between items-start">
               <div>

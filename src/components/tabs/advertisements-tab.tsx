@@ -12,6 +12,13 @@ import { useToast } from '@/hooks/use-toast';
 import { AD_EXPIRY_HOURS } from '@/app/lib/data';
 import { Timestamp } from 'firebase/firestore';
 
+interface AdFormData {
+    category: AdCategory;
+    title: string;
+    description: string;
+    phone: string;
+    image?: FileList;
+}
 
 const AdvertisementsTab = ({ isAdminLoggedIn }: AuthProps) => {
   const { toast } = useToast();
@@ -20,7 +27,7 @@ const AdvertisementsTab = ({ isAdminLoggedIn }: AuthProps) => {
   
   // Mock data for ads
   const [allAds, setAllAds] = useState<Ad[]>([
-    { id: '1', title: 'Sample Ad 1', description: 'This is a sample ad description.', phone: '123-456-7890', category: 'Property', expiry: Date.now() + 12 * 3600 * 1000, timestamp: new Date() },
+    { id: '1', title: 'Sample Ad 1', description: 'This is a sample ad description.', phone: '123-456-7890', category: 'Property', expiry: Date.now() + 12 * 3600 * 1000, timestamp: new Date(), imageUrl: "https://picsum.photos/seed/ad1/400/300" },
     { id: '2', title: 'Sample Ad 2', description: 'This is another sample ad for food.', phone: '098-765-4321', category: 'Food', expiry: Date.now() + 6 * 3600 * 1000, timestamp: new Date(Date.now() - 3600 * 1000) },
   ]);
   const isLoading = false;
@@ -30,13 +37,23 @@ const AdvertisementsTab = ({ isAdminLoggedIn }: AuthProps) => {
     setIsFormOpen(true);
   };
   
-  const handleSaveAd = (adData: Omit<Ad, 'id' | 'expiry' | 'timestamp'>) => {
+  const handleSaveAd = (adData: AdFormData) => {
     const expiryDate = new Date(Date.now() + AD_EXPIRY_HOURS * 60 * 60 * 1000);
-    const newAd = {
-      ...adData,
+    
+    let imageUrl: string | undefined = undefined;
+    if (adData.image && adData.image[0]) {
+        imageUrl = URL.createObjectURL(adData.image[0]);
+    }
+
+    const newAd: Ad = {
       id: (Math.random() + 1).toString(36).substring(7),
       timestamp: new Date(),
       expiry: expiryDate.getTime(),
+      title: adData.title,
+      description: adData.description,
+      phone: adData.phone,
+      category: adData.category,
+      imageUrl: imageUrl
     };
     
     setAllAds(prevAds => [newAd, ...prevAds]);

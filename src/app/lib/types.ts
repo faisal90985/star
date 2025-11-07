@@ -1,5 +1,6 @@
 
 
+
 export type Tab = 'villa-locator' | 'advertisements' | 'management' | 'complaints' | 'emergency' | 'admin';
 
 export interface Villa {
@@ -23,6 +24,7 @@ export interface Ad {
   category: AdCategory;
   expiry: number;
   timestamp: string | Date;
+  imageUrl?: string;
 }
 
 export type AdCategory = "Property" | "Food" | "Ladies Items" | "Tution Center" | "Missing Goods" | "Health & Medicine" | "Others" | "All Ads";
