@@ -10,10 +10,10 @@
  * - /emergency_contacts/{emergencyContactId}: Stores emergency contacts. Admin-only write access.
  * - /approved_phones/{phoneId}: Stores approved phone numbers. Admin-only write access.
  * - /management_password/{passwordId}: Stores the management password. Admin-only write access.
- * - /mart_status/{statusId}: Stores Saima Mart status. Admin-only write access.
+ * - /mart_status/{statusId}: Stores Saima Mart status. Public read, Admin-only write access.
  *
  * Key Security Decisions:
- * - Public read access is granted to villas, advertisements, complaints, emergency contacts, and management posts.
+ * - Public read access is granted to villas, advertisements, complaints, emergency contacts, management posts, and mart status.
  * - Advertisement creation is restricted to approved phone numbers.
  * - Management roles are determined by the existence of a document in the `management_password` collection.
  * - No user listing is allowed.
@@ -138,11 +138,13 @@ service cloud.firestore {
     /**
      * @description Rules for the /mart_status collection.
      * @path /mart_status/{statusId}
-     * @deny (get, list, create, update, delete) Only management can manage the mart status.
-     * @principle Admin-only write access to the mart status.
+     * @allow (get, list) Any user can read the mart status.
+     * @deny (create, update, delete) Only management can manage the mart status.
+     * @principle Public read, admin-only write access to the mart status.
      */
     match /mart_status/{statusId} {
-      allow get, list, create, update, delete: if isManagement();
+      allow get, list: if true;
+      allow create, update, delete: if isManagement();
     }
   }
 }
