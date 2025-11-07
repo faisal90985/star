@@ -14,9 +14,8 @@ import MasjidModal from '@/components/modals/masjid-modal';
 import SaimaMartModal from '@/components/modals/saima-mart-modal';
 import { Button } from '@/components/ui/button';
 import type { Tab, MartStatus } from '@/app/lib/types';
-import { useDoc } from '@/firebase';
+import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
-import { useFirestore } from '@/firebase';
 
 export default function Home() {
   const [activeTab, setActiveTab] = useState<Tab>('villa-locator');

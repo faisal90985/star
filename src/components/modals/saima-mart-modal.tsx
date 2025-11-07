@@ -9,10 +9,9 @@ import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useToast } from '@/hooks/use-toast';
 import { martStatuses, type MartStatus, type AuthProps } from '@/app/lib/types';
-import { useFirestore } from '@/firebase';
+import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { MART_OWNER_PASSWORD } from '@/app/lib/passwords';
 
 interface SaimaMartModalProps extends Omit<AuthProps, 'isManagementLoggedIn' | 'setIsManagementLoggedIn'> {
   isOpen: boolean;
@@ -26,6 +25,9 @@ const SaimaMartModal = ({ isOpen, onOpenChange, martStatus, onStatusUpdate, isAd
   const { toast } = useToast();
   const firestore = useFirestore();
   
+  const martPasswordRef = useMemoFirebase(() => firestore ? doc(firestore, 'management_password', 'mart') : null, [firestore]);
+  const { data: martPasswordObj } = useDoc<{ password?: string }>(martPasswordRef);
+
   const canManage = isMartOwnerLoggedIn || isAdminLoggedIn;
 
   const getStatusColor = (status: MartStatus) => {
@@ -43,7 +45,7 @@ const SaimaMartModal = ({ isOpen, onOpenChange, martStatus, onStatusUpdate, isAd
   };
 
   const handleLogin = () => {
-    if (password === MART_OWNER_PASSWORD) {
+    if (martPasswordObj && password === martPasswordObj.password) {
       setIsMartOwnerLoggedIn(true);
       toast({ title: 'Mart owner login successful.' });
       setPassword('');

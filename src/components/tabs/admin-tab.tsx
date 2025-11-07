@@ -7,10 +7,9 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import type { AuthProps } from '@/app/lib/types';
-import { useDoc, useFirestore } from '@/firebase';
+import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { ADMIN_PASSWORD } from '@/app/lib/passwords';
 
 const AdminTab = ({
   isAdminLoggedIn,
@@ -20,14 +19,23 @@ const AdminTab = ({
 }: Omit<AuthProps, 'isMartOwnerLoggedIn' | 'setIsMartOwnerLoggedIn'>) => {
   const [password, setPassword] = useState('');
   const [newMgmtPassword, setNewMgmtPassword] = useState('');
+  const [newAdminPassword, setNewAdminPassword] = useState('');
+  const [newMartPassword, setNewMartPassword] = useState('');
   const { toast } = useToast();
   const firestore = useFirestore();
   
+  const adminPasswordRef = useMemoFirebase(() => firestore ? doc(firestore, 'management_password', 'admin') : null, [firestore]);
+  const { data: adminPasswordObj } = useDoc<{ password?: string }>(adminPasswordRef);
+
   const mgmtPasswordRef = useMemoFirebase(() => firestore ? doc(firestore, 'management_password', 'management') : null, [firestore]);
   const { data: mgmtPasswordObj } = useDoc<{ password?: string }>(mgmtPasswordRef);
+  
+  const martPasswordRef = useMemoFirebase(() => firestore ? doc(firestore, 'management_password', 'mart') : null, [firestore]);
+  const { data: martPasswordObj } = useDoc<{ password?: string }>(martPasswordRef);
+
 
   const handleAdminLogin = () => {
-    if (password === ADMIN_PASSWORD) {
+    if (adminPasswordObj && password === adminPasswordObj.password) {
       setIsAdminLoggedIn(true);
       toast({ title: "Admin login successful." });
     } else {
@@ -36,12 +44,14 @@ const AdminTab = ({
     setPassword('');
   };
   
-  const handleSetManagementPassword = async () => {
-     if (newMgmtPassword && firestore) {
-        const passwordRef = doc(firestore, 'management_password', 'management');
-        setDocumentNonBlocking(passwordRef, { password: newMgmtPassword }, { merge: true });
-        toast({ title: "Management password updated successfully." });
-        setNewMgmtPassword('');
+  const handleSetPassword = async (type: 'management' | 'admin' | 'mart', newPass: string) => {
+     if (newPass && firestore) {
+        const passwordRef = doc(firestore, 'management_password', type);
+        setDocumentNonBlocking(passwordRef, { password: newPass }, { merge: true });
+        toast({ title: `${type.charAt(0).toUpperCase() + type.slice(1)} password updated successfully.` });
+        if (type === 'management') setNewMgmtPassword('');
+        if (type === 'admin') setNewAdminPassword('');
+        if (type === 'mart') setNewMartPassword('');
     } else {
         toast({ title: "Please enter a new password.", variant: "destructive" });
     }
@@ -82,7 +92,7 @@ const AdminTab = ({
       <Card>
         <CardHeader>
             <CardTitle className="font-headline text-lg">Management Access</CardTitle>
-            <CardDescription>Set the password for the management panel. Current: {mgmtPasswordObj?.password || 'Not Set'}</CardDescription>
+            <CardDescription>Set the password for the management panel. Current: {mgmtPasswordObj?.password ? '********' : 'Not Set'}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
              <div className="flex gap-2">
@@ -92,7 +102,43 @@ const AdminTab = ({
                     value={newMgmtPassword}
                     onChange={(e) => setNewMgmtPassword(e.target.value)}
                 />
-                <Button onClick={handleSetManagementPassword}>Set Password</Button>
+                <Button onClick={() => handleSetPassword('management', newMgmtPassword)}>Set Password</Button>
+            </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+            <CardTitle className="font-headline text-lg">Mart Owner Access</CardTitle>
+            <CardDescription>Set the password for the mart owner. Current: {martPasswordObj?.password ? '********' : 'Not Set'}</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+             <div className="flex gap-2">
+                <Input
+                    type="password"
+                    placeholder="New Mart Owner Password"
+                    value={newMartPassword}
+                    onChange={(e) => setNewMartPassword(e.target.value)}
+                />
+                <Button onClick={() => handleSetPassword('mart', newMartPassword)}>Set Password</Button>
+            </div>
+        </CardContent>
+      </Card>
+
+       <Card>
+        <CardHeader>
+            <CardTitle className="font-headline text-lg">Admin Access</CardTitle>
+            <CardDescription>Set the password for the admin panel. Current: {adminPasswordObj?.password ? '********' : 'Not Set'}</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+             <div className="flex gap-2">
+                <Input
+                    type="password"
+                    placeholder="New Admin Password"
+                    value={newAdminPassword}
+                    onChange={(e) => setNewAdminPassword(e.target.value)}
+                />
+                <Button onClick={() => handleSetPassword('admin', newAdminPassword)}>Set Password</Button>
             </div>
         </CardContent>
       </Card>
