@@ -15,7 +15,7 @@ import type { Complaint, VillaData } from '@/app/lib/types';
 interface ComplaintFormDialogProps {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
-  onSave: (complaint: Partial<Complaint>) => void;
+  onSave: (complaint: Omit<Complaint, 'id' | 'timestamp' | 'noted' | 'resolved'>) => void;
   villaData: VillaData;
 }
 

@@ -7,8 +7,10 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import type { AuthProps } from '@/app/lib/types';
+import { useDoc, useFirestore } from '@/firebase';
+import { doc } from 'firebase/firestore';
+import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { ADMIN_PASSWORD } from '@/app/lib/passwords';
-import { api, useSheetData } from '@/app/lib/api';
 
 const AdminTab = ({
   isAdminLoggedIn,
@@ -19,8 +21,10 @@ const AdminTab = ({
   const [password, setPassword] = useState('');
   const [newMgmtPassword, setNewMgmtPassword] = useState('');
   const { toast } = useToast();
+  const firestore = useFirestore();
   
-  const { data: mgmtPasswordObj, refetch: refetchMgmtPassword } = useSheetData<{ password?: string }>('getManagementPassword');
+  const mgmtPasswordRef = useMemoFirebase(() => firestore ? doc(firestore, 'management_password', 'management') : null, [firestore]);
+  const { data: mgmtPasswordObj } = useDoc<{ password?: string }>(mgmtPasswordRef);
 
   const handleAdminLogin = () => {
     if (password === ADMIN_PASSWORD) {
@@ -33,19 +37,11 @@ const AdminTab = ({
   };
   
   const handleSetManagementPassword = async () => {
-     if (newMgmtPassword) {
-        try {
-            const result = await api.setManagementPassword(newMgmtPassword);
-            if (result.success) {
-                toast({ title: "Management password updated successfully." });
-                setNewMgmtPassword('');
-                refetchMgmtPassword();
-            } else {
-                throw new Error(result.error || "Failed to set password.");
-            }
-        } catch (err: any) {
-            toast({ title: "Error", description: err.message, variant: 'destructive' });
-        }
+     if (newMgmtPassword && firestore) {
+        const passwordRef = doc(firestore, 'management_password', 'management');
+        setDocumentNonBlocking(passwordRef, { password: newMgmtPassword }, { merge: true });
+        toast({ title: "Management password updated successfully." });
+        setNewMgmtPassword('');
     } else {
         toast({ title: "Please enter a new password.", variant: "destructive" });
     }

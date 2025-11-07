@@ -5,14 +5,16 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Badge } from '@/components/ui/badge';
 import { Phone, Clock } from 'lucide-react';
 import type { Ad } from '@/app/lib/types';
+import { Timestamp } from 'firebase/firestore';
 
 interface AdCardProps {
   ad: Ad;
 }
 
 const AdCard = ({ ad }: AdCardProps) => {
-  const now = Date.now();
-  const hoursLeft = Math.max(0, Math.ceil((ad.expiry - now) / (1000 * 60 * 60)));
+  const expiryTimestamp = (ad.expiry as Timestamp)?.toDate() ?? new Date();
+  const now = new Date();
+  const hoursLeft = Math.max(0, Math.ceil((expiryTimestamp.getTime() - now.getTime()) / (1000 * 60 * 60)));
 
   return (
       <Card className="flex flex-col">

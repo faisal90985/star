@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -11,7 +11,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { postTypes } from '@/app/lib/data';
 import type { ManagementPost, AuthProps, PostType } from '@/app/lib/types';
 import ManagementPostCard from '@/components/management-post-card';
-import { useSheetData, api } from '@/app/lib/api';
+import { useCollection, useDoc, useFirestore } from '@/firebase';
+import { collection, doc, Timestamp } from 'firebase/firestore';
+import { addDocumentNonBlocking, updateDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 const ManagementTab = ({ 
     isManagementLoggedIn, 
@@ -19,9 +21,14 @@ const ManagementTab = ({
 }: Omit<AuthProps, 'isAdminLoggedIn' | 'setIsAdminLoggedIn' | 'isMartOwnerLoggedIn' | 'setIsMartOwnerLoggedIn'>) => {
   const [password, setPassword] = useState('');
   const { toast } = useToast();
-  const { data: mgmtPasswordObj } = useSheetData<{ password?: string }>('getManagementPassword');
+  const firestore = useFirestore();
   
-  const { data: posts, isLoading, error, refetch } = useSheetData<ManagementPost[]>('getManagementPosts');
+  const mgmtPasswordRef = useMemoFirebase(() => firestore ? doc(firestore, 'management_password', 'management') : null, [firestore]);
+  const { data: mgmtPasswordObj } = useDoc<{ password?: string }>(mgmtPasswordRef);
+  
+  const postsCollectionRef = useMemoFirebase(() => firestore ? collection(firestore, 'management_posts') : null, [firestore]);
+  const { data: posts, isLoading, error } = useCollection<ManagementPost>(postsCollectionRef);
+
   const [showForm, setShowForm] = useState(false);
   
   const [editingPost, setEditingPost] = useState<ManagementPost | null>(null);
@@ -50,30 +57,27 @@ const ManagementTab = ({
 
   const handlePostSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title || !content || !type) {
+    if (!firestore || !title || !content || !type) {
       toast({ title: "Please fill all fields.", variant: "destructive" });
       return;
     }
 
-    const postData: Partial<ManagementPost> = {
+    const postData: Partial<Omit<ManagementPost, 'id'>> = {
       title,
       content,
       type,
+      timestamp: Timestamp.now(),
     };
     
-    try {
-        const apiCall = editingPost ? api.updateManagementPost : api.postManagementPost;
-        const result = await apiCall({ ...postData, id: editingPost?.id });
-        if (result.success) {
-            toast({ title: `Post ${editingPost ? 'updated' : 'published'} successfully.` });
-            refetch();
-            resetForm();
-        } else {
-            throw new Error(result.error || 'Failed to save post.');
-        }
-    } catch (err: any) {
-        toast({ title: 'Error', description: err.message, variant: 'destructive' });
+    if (editingPost) {
+      const postRef = doc(firestore, 'management_posts', editingPost.id);
+      updateDocumentNonBlocking(postRef, postData);
+      toast({ title: `Post updated successfully.` });
+    } else {
+      addDocumentNonBlocking(collection(firestore, 'management_posts'), postData);
+      toast({ title: `Post published successfully.` });
     }
+    resetForm();
   };
   
   const handleEdit = (post: ManagementPost) => {
@@ -86,23 +90,16 @@ const ManagementTab = ({
   }
 
   const handleDelete = async (id: string) => {
+    if (!firestore) return;
     if (window.confirm("Are you sure you want to delete this post?")) {
-        try {
-            const result = await api.deleteManagementPost(id);
-            if (result.success) {
-                toast({ title: "Post deleted." });
-                refetch();
-            } else {
-                throw new Error(result.error || 'Failed to delete post.');
-            }
-        } catch (err: any) {
-             toast({ title: 'Error', description: err.message, variant: 'destructive' });
-        }
+        const postRef = doc(firestore, 'management_posts', id);
+        deleteDocumentNonBlocking(postRef);
+        toast({ title: "Post deleted." });
     }
   }
 
   const sortedPosts = posts 
-    ? [...posts].sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+    ? [...posts].sort((a, b) => (b.timestamp as Timestamp).toMillis() - (a.timestamp as Timestamp).toMillis())
     : [];
 
   if (!isManagementLoggedIn) {

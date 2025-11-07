@@ -9,50 +9,52 @@ import type { Complaint, AuthProps } from '@/app/lib/types';
 import { PlusCircle, FileText } from 'lucide-react';
 import ComplaintFormDialog from '@/components/modals/complaint-form-dialog';
 import ComplaintCard from '@/components/complaint-card';
-import { useSheetData, api } from '@/app/lib/api';
+import { useCollection, useFirestore } from '@/firebase';
+import { collection, Timestamp, doc } from 'firebase/firestore';
+import { addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { useToast } from '@/hooks/use-toast';
 
 const ComplaintsTab = ({ isAdminLoggedIn, isManagementLoggedIn }: AuthProps) => {
   const { toast } = useToast();
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const firestore = useFirestore();
 
-  const { data: complaints, isLoading, error, refetch } = useSheetData<Complaint[]>('getComplaints');
+  const complaintsCollectionRef = useMemoFirebase(() => firestore ? collection(firestore, 'complaints') : null, [firestore]);
+  const { data: complaints, isLoading, error } = useCollection<Complaint>(complaintsCollectionRef);
 
   const handlePostComplaintClick = () => {
     setIsFormOpen(true);
   };
 
-  const handleSaveComplaint = async (complaintData: Partial<Complaint>) => {
-    try {
-      const result = await api.postComplaint(complaintData);
-      if (result.success) {
-        toast({ title: `Complaint submitted!` });
-        refetch();
-        setIsFormOpen(false);
-      } else {
-        throw new Error(result.error || 'Failed to save complaint.');
-      }
-    } catch (err: any) {
-      toast({ title: 'Error', description: err.message, variant: 'destructive' });
-    }
+  const handleSaveComplaint = async (complaintData: Omit<Complaint, 'id' | 'timestamp' | 'noted' | 'resolved'>) => {
+    if (!firestore) return;
+    const newComplaint = {
+      ...complaintData,
+      noted: false,
+      resolved: false,
+      timestamp: Timestamp.now(),
+    };
+    
+    addDocumentNonBlocking(collection(firestore, 'complaints'), newComplaint);
+    toast({ title: `Complaint submitted!` });
+    setIsFormOpen(false);
   };
 
   const handleStatusChange = async (id: string, field: 'noted' | 'resolved', value: boolean) => {
-    try {
-        const result = await api.updateComplaintStatus({ id, [field]: value });
-        if(result.success) {
-            toast({ title: `Complaint status updated.` });
-            refetch();
-        } else {
-            throw new Error(result.error || 'Failed to update status.');
-        }
-    } catch (err: any) {
-         toast({ title: 'Error updating status', description: err.message, variant: 'destructive' });
+    if (!firestore) return;
+    const complaintRef = doc(firestore, 'complaints', id);
+    let updateData: Partial<Complaint> = { [field]: value };
+
+    if (field === 'resolved' && value) {
+      updateData.resolvedDate = Timestamp.now();
     }
+    
+    updateDocumentNonBlocking(complaintRef, updateData);
+    toast({ title: `Complaint status updated.` });
   };
 
   const sortedComplaints = complaints 
-    ? [...complaints].sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+    ? [...complaints].sort((a, b) => (b.timestamp as Timestamp).toMillis() - (a.timestamp as Timestamp).toMillis())
     : [];
 
   return (

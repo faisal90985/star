@@ -9,27 +9,27 @@ import type { AuthProps, EmergencyContact } from '@/app/lib/types';
 import EmergencyContactCard from '@/components/emergency-contact-card';
 import EmergencyContactFormDialog from '@/components/modals/emergency-contact-form-dialog';
 import { useToast } from '@/hooks/use-toast';
-import { useSheetData, api } from '@/app/lib/api';
+import { useCollection, useFirestore } from '@/firebase';
+import { collection, Timestamp } from 'firebase/firestore';
+import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 const EmergencyTab = ({isAdminLoggedIn}: AuthProps) => {
     const { toast } = useToast();
     const [isFormOpen, setIsFormOpen] = useState(false);
-    const { data: contacts, isLoading, error, refetch } = useSheetData<EmergencyContact[]>('getEmergencyContacts');
+    const firestore = useFirestore();
+
+    const contactsCollectionRef = useMemoFirebase(() => firestore ? collection(firestore, 'emergency_contacts') : null, [firestore]);
+    const { data: contacts, isLoading, error } = useCollection<EmergencyContact>(contactsCollectionRef);
 
     const handleSaveContact = async (contactData: Omit<EmergencyContact, 'id' | 'timestamp'>) => {
-        try {
-            const result = await api.postEmergencyContact(contactData);
-            if (result.success) {
-                toast({ title: 'Contact added successfully!' });
-                refetch();
-            } else {
-                throw new Error(result.error || 'Failed to add contact.');
-            }
-        } catch (err: any) {
-            toast({ title: 'Error', description: err.message, variant: 'destructive' });
-        } finally {
-            setIsFormOpen(false);
-        }
+        if (!firestore) return;
+        const newContact = {
+          ...contactData,
+          timestamp: Timestamp.now(),
+        };
+        addDocumentNonBlocking(collection(firestore, 'emergency_contacts'), newContact);
+        toast({ title: 'Contact added successfully!' });
+        setIsFormOpen(false);
     }
   
   return (

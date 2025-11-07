@@ -8,42 +8,45 @@ import { adCategories, type AdCategory, type AuthProps, type Ad } from '@/app/li
 import AdFormDialog from '@/components/modals/ad-form-dialog';
 import AdCard from '@/components/ad-card';
 import { PlusCircle, Megaphone } from 'lucide-react';
-import { useSheetData, api } from '@/app/lib/api';
+import { useCollection, useFirestore } from '@/firebase';
+import { collection, query, where, Timestamp } from 'firebase/firestore';
+import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { useToast } from '@/hooks/use-toast';
+import { AD_EXPIRY_HOURS } from '@/app/lib/data';
 
 const AdvertisementsTab = ({ isAdminLoggedIn }: AuthProps) => {
   const { toast } = useToast();
   const [selectedCategory, setSelectedCategory] = useState<AdCategory | 'All Ads'>('All Ads');
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const firestore = useFirestore();
 
-  const { data: allAds, isLoading, error, refetch } = useSheetData<Ad[]>('getAds');
+  const adsCollectionRef = useMemoFirebase(() => firestore ? collection(firestore, 'advertisements') : null, [firestore]);
+  const now = Timestamp.now();
+  const activeAdsQuery = useMemoFirebase(() => adsCollectionRef ? query(adsCollectionRef, where('expiry', '>', now)) : null, [adsCollectionRef, now]);
+  const { data: allAds, isLoading, error } = useCollection<Ad>(activeAdsQuery);
   
   const handlePostAdClick = () => {
     setIsFormOpen(true);
   };
   
-  const handleSaveAd = async (adData: Partial<Ad>) => {
-    try {
-      const result = await api.postAd(adData);
-
-      if (result.success) {
-        toast({ title: `Advertisement posted!` });
-        refetch(); // Refetch data to show the new/updated ad
-        setIsFormOpen(false);
-      } else {
-        throw new Error(result.error || 'Failed to save ad.');
-      }
-    } catch (err: any) {
-      toast({ title: 'Error', description: err.message, variant: 'destructive' });
-    }
+  const handleSaveAd = async (adData: Omit<Ad, 'id' | 'expiry' | 'timestamp'>) => {
+    if (!firestore) return;
+    const expiryDate = new Date(Date.now() + AD_EXPIRY_HOURS * 60 * 60 * 1000);
+    const newAd = {
+      ...adData,
+      timestamp: Timestamp.now(),
+      expiry: Timestamp.fromDate(expiryDate),
+    };
+    
+    addDocumentNonBlocking(collection(firestore, 'advertisements'), newAd);
+    toast({ title: `Advertisement posted!` });
+    setIsFormOpen(false);
   };
   
-  const now = Date.now();
   const filteredAds = allAds
     ? allAds
-        .filter(ad => ad.expiry && ad.expiry > now)
         .filter(ad => selectedCategory === 'All Ads' || ad.category === selectedCategory)
-        .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+        .sort((a, b) => (b.timestamp as Timestamp).toMillis() - (a.timestamp as Timestamp).toMillis())
     : [];
 
   return (

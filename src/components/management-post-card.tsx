@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { MoreVertical } from 'lucide-react';
 import type { ManagementPost } from '@/app/lib/types';
+import { Timestamp } from 'firebase/firestore';
 
 interface ManagementPostCardProps {
   post: ManagementPost;
@@ -16,7 +17,7 @@ interface ManagementPostCardProps {
 }
 
 const ManagementPostCard = ({ post, canManage, onEdit, onDelete }: ManagementPostCardProps) => {
-  const postDate = post.timestamp ? new Date(post.timestamp).toLocaleDateString() : 'recently';
+  const postDate = post.timestamp ? ((post.timestamp as Timestamp).toDate()).toLocaleDateString() : 'recently';
 
   return (
     <Card>

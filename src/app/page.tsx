@@ -14,20 +14,19 @@ import MasjidModal from '@/components/modals/masjid-modal';
 import SaimaMartModal from '@/components/modals/saima-mart-modal';
 import { Button } from '@/components/ui/button';
 import type { Tab, MartStatus } from '@/app/lib/types';
-import { useSheetData } from './lib/api';
-
-interface MartStatusData {
-  status: MartStatus;
-  lastUpdated: string;
-}
+import { useDoc } from '@/firebase';
+import { doc } from 'firebase/firestore';
+import { useFirestore } from '@/firebase';
 
 export default function Home() {
   const [activeTab, setActiveTab] = useState<Tab>('villa-locator');
   const [showMasjidModal, setShowMasjidModal] = useState(false);
   const [showSaimaMartModal, setShowSaimaMartModal] = useState(false);
   
-  const { data: martStatusData, refetch: refetchMartStatus } = useSheetData<MartStatusData>('getMartStatus');
-  const [martStatus, setMartStatus] = useState<MartStatus>('Closed');
+  const firestore = useFirestore();
+  const martStatusRef = useMemoFirebase(() => firestore ? doc(firestore, 'mart_status', 'status') : null, [firestore]);
+  const { data: martStatusData } = useDoc<{isOpen: MartStatus}>(martStatusRef);
+  const [martStatus, setMartStatus] = useState<MartStatus>('Mart is Closed');
 
   const [isAdminLoggedIn, setIsAdminLoggedIn] = useState(false);
   const [isManagementLoggedIn, setIsManagementLoggedIn] = useState(false);
@@ -35,7 +34,7 @@ export default function Home() {
 
   useEffect(() => {
     if (martStatusData) {
-      setMartStatus(martStatusData.status);
+      setMartStatus(martStatusData.isOpen);
     }
   }, [martStatusData]);
 
@@ -100,7 +99,6 @@ export default function Home() {
         martStatus={martStatus}
         onStatusUpdate={(newStatus) => {
             setMartStatus(newStatus);
-            refetchMartStatus();
         }}
         {...authProps}
       />

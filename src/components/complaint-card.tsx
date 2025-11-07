@@ -6,6 +6,7 @@ import type { Complaint } from '@/app/lib/types';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
+import { Timestamp } from 'firebase/firestore';
 
 interface ComplaintCardProps {
   complaint: Complaint;
@@ -15,8 +16,9 @@ interface ComplaintCardProps {
 
 const ComplaintCard = ({ complaint, onStatusChange, canManage }: ComplaintCardProps) => {
 
-  const timeAgo = (timestamp: string | Date) => {
-    const seconds = Math.floor((Date.now() - new Date(timestamp).getTime()) / 1000);
+  const timeAgo = (timestamp: string | Date | Timestamp) => {
+    const date = (timestamp instanceof Timestamp) ? timestamp.toDate() : new Date(timestamp);
+    const seconds = Math.floor((Date.now() - date.getTime()) / 1000);
     let interval = seconds / 31536000;
     if (interval > 1) return Math.floor(interval) + " years ago";
     interval = seconds / 2592000;
@@ -30,6 +32,8 @@ const ComplaintCard = ({ complaint, onStatusChange, canManage }: ComplaintCardPr
     return "just now";
   }
   
+  const resolvedDate = complaint.resolvedDate ? ((complaint.resolvedDate as Timestamp).toDate()).toLocaleDateString() : '';
+
   return (
       <Card>
         <CardHeader>
@@ -64,7 +68,7 @@ const ComplaintCard = ({ complaint, onStatusChange, canManage }: ComplaintCardPr
               <Label htmlFor={`resolved-${complaint.id}`}>Resolved</Label>
             </div>
             {complaint.resolved && complaint.resolvedDate && (
-                <span className="text-xs text-green-600 ml-auto">Resolved on {new Date(complaint.resolvedDate).toLocaleDateString()}</span>
+                <span className="text-xs text-green-600 ml-auto">Resolved on {resolvedDate}</span>
             )}
         </CardFooter>
       </Card>

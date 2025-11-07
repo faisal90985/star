@@ -1,4 +1,5 @@
 
+
 export type Tab = 'villa-locator' | 'advertisements' | 'management' | 'complaints' | 'emergency' | 'admin';
 
 export interface Villa {
@@ -48,7 +49,6 @@ export interface ManagementPost {
 }
 
 export type PostType = "Announcement" | "Duty Timings" | "Maintenance" | "Future Plans" | "Progress Update" | "SOPs";
-export const postTypes: PostType[] = ["Announcement", "Duty Timings", "Maintenance", "Future Plans", "Progress Update", "SOPs"];
 
 
 export interface EmergencyContact {

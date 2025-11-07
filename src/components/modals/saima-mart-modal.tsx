@@ -9,7 +9,9 @@ import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useToast } from '@/hooks/use-toast';
 import { martStatuses, type MartStatus, type AuthProps } from '@/app/lib/types';
-import { api } from '@/app/lib/api';
+import { useFirestore } from '@/firebase';
+import { doc } from 'firebase/firestore';
+import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { MART_OWNER_PASSWORD } from '@/app/lib/passwords';
 
 interface SaimaMartModalProps extends Omit<AuthProps, 'isManagementLoggedIn' | 'setIsManagementLoggedIn'> {
@@ -22,6 +24,7 @@ interface SaimaMartModalProps extends Omit<AuthProps, 'isManagementLoggedIn' | '
 const SaimaMartModal = ({ isOpen, onOpenChange, martStatus, onStatusUpdate, isAdminLoggedIn, isMartOwnerLoggedIn, setIsMartOwnerLoggedIn }: SaimaMartModalProps) => {
   const [password, setPassword] = useState('');
   const { toast } = useToast();
+  const firestore = useFirestore();
   
   const canManage = isMartOwnerLoggedIn || isAdminLoggedIn;
 
@@ -55,18 +58,11 @@ const SaimaMartModal = ({ isOpen, onOpenChange, martStatus, onStatusUpdate, isAd
   }
 
   const handleStatusUpdate = async (newStatus: MartStatus) => {
-    try {
-        // Pass both status and password to the API call
-        const result = await api.updateMartStatus({ status: newStatus, password: MART_OWNER_PASSWORD });
-        if (result.success) {
-            onStatusUpdate(newStatus);
-            toast({title: 'Mart status updated!'});
-        } else {
-            throw new Error(result.error || 'Failed to update status.');
-        }
-    } catch (err: any) {
-        toast({ title: 'Error', description: err.message, variant: 'destructive'});
-    }
+    if (!firestore) return;
+    const martStatusRef = doc(firestore, 'mart_status', 'status');
+    setDocumentNonBlocking(martStatusRef, { isOpen: newStatus }, { merge: true });
+    onStatusUpdate(newStatus);
+    toast({title: 'Mart status updated!'});
   }
 
   const handleOpenChange = (open: boolean) => {
