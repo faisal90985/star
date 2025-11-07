@@ -20,7 +20,7 @@ const adSchema = z.object({
   title: z.string().min(5, "Title must be at least 5 characters.").max(50),
   description: z.string().min(10, "Description must be at least 10 characters.").max(500),
   phone: z.string().min(10, "A valid phone number is required."),
-  image: z.instanceof(FileList).optional(),
+  image: z.any().optional(),
 });
 
 type AdFormData = z.infer<typeof adSchema>;
