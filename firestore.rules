@@ -58,29 +58,29 @@ service cloud.firestore {
       return exists(/databases/$(database)/documents/approved_phones/$(phoneNumber));
     }
 
+    // Allow public read access to all documents.
+    match /{document=**} {
+      allow get, list: if true;
+    }
 
     /**
      * @description Rules for the /villas collection.
      * @path /villas/{villaId}
-     * @allow (get, list) Any user can read villa information.
-     * @deny (create, update, delete) Only management can create, update, or delete villa information.
+     * @allow (create, update, delete) Only management can create, update, or delete villa information.
      * @principle Public read, admin-only write access to villa data.
      */
     match /villas/{villaId} {
-      allow get, list: if true;
       allow create, update, delete: if isManagement();
     }
 
     /**
      * @description Rules for the /advertisements collection.
      * @path /advertisements/{advertisementId}
-     * @allow (get, list) Any user can read advertisements.
      * @allow (create) Users with an approved phone number can create advertisements.
      * @deny (update, delete) Only management can update or delete advertisements.
      * @principle Public read, approved phone-based create, admin-only update/delete access.
      */
     match /advertisements/{advertisementId} {
-      allow get, list: if true;
       allow create: if isApprovedPhone(request.resource.data.phone);
       allow update, delete: if isManagement();
     }
@@ -88,25 +88,21 @@ service cloud.firestore {
     /**
      * @description Rules for the /management_posts collection.
      * @path /management_posts/{managementPostId}
-     * @allow (get, list) Any user can read management posts.
      * @deny (create, update, delete) Only management can create, update, or delete management posts.
      * @principle Public read, admin-only write access to management posts.
      */
     match /management_posts/{managementPostId} {
-      allow get, list: if true;
       allow create, update, delete: if isManagement();
     }
 
     /**
      * @description Rules for the /complaints collection.
      * @path /complaints/{complaintId}
-     * @allow (get, list) Any user can read complaints.
      * @allow (create) Any signed-in user can create a complaint if the 'villa' field is set.
      * @deny (update, delete) Only management can update or delete complaints.
      * @principle Public read, user-submitted complaints, admin-only update/delete access.
      */
     match /complaints/{complaintId} {
-      allow get, list: if true;
       allow create: if isSignedIn() && request.resource.data.hasAll(['villa']);
       allow update, delete: if isManagement();
     }
@@ -114,12 +110,10 @@ service cloud.firestore {
     /**
      * @description Rules for the /emergency_contacts collection.
      * @path /emergency_contacts/{emergencyContactId}
-     * @allow (get, list) Any user can read emergency contacts.
      * @deny (create, update, delete) Only management can create, update, or delete emergency contacts.
      * @principle Public read, admin-only write access to emergency contacts.
      */
     match /emergency_contacts/{emergencyContactId} {
-      allow get, list: if true;
       allow create, update, delete: if isManagement();
     }
 
@@ -146,12 +140,10 @@ service cloud.firestore {
     /**
      * @description Rules for the /mart_status collection.
      * @path /mart_status/{statusId}
-     * @allow (read) Any user can read the mart status.
      * @deny (write) Only management can manage the mart status.
      * @principle Public read, admin-only write access to the mart status.
      */
     match /mart_status/{statusId} {
-      allow read: if true;
       allow write: if isManagement();
     }
   }
