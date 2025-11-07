@@ -9,9 +9,9 @@ import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useToast } from '@/hooks/use-toast';
 import { martStatuses, type MartStatus, type AuthProps } from '@/app/lib/types';
-import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
-import { doc } from 'firebase/firestore';
-import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+
+// Mock password for development
+const MART_OWNER_PASSWORD = "mart";
 
 interface SaimaMartModalProps extends Omit<AuthProps, 'isManagementLoggedIn' | 'setIsManagementLoggedIn'> {
   isOpen: boolean;
@@ -23,10 +23,6 @@ interface SaimaMartModalProps extends Omit<AuthProps, 'isManagementLoggedIn' | '
 const SaimaMartModal = ({ isOpen, onOpenChange, martStatus, onStatusUpdate, isAdminLoggedIn, isMartOwnerLoggedIn, setIsMartOwnerLoggedIn }: SaimaMartModalProps) => {
   const [password, setPassword] = useState('');
   const { toast } = useToast();
-  const firestore = useFirestore();
-  
-  const martPasswordRef = useMemoFirebase(() => firestore ? doc(firestore, 'management_password', 'mart') : null, [firestore]);
-  const { data: martPasswordObj } = useDoc<{ password?: string }>(martPasswordRef);
 
   const canManage = isMartOwnerLoggedIn || isAdminLoggedIn;
 
@@ -45,8 +41,7 @@ const SaimaMartModal = ({ isOpen, onOpenChange, martStatus, onStatusUpdate, isAd
   };
 
   const handleLogin = () => {
-    // This login is now just for showing the UI, the actual security is in firestore.rules
-    if (martPasswordObj && password === martPasswordObj.password) {
+    if (password === MART_OWNER_PASSWORD) {
       setIsMartOwnerLoggedIn(true);
       toast({ title: 'Mart owner login successful.' });
       setPassword('');
@@ -60,11 +55,7 @@ const SaimaMartModal = ({ isOpen, onOpenChange, martStatus, onStatusUpdate, isAd
     setIsMartOwnerLoggedIn(false);
   }
 
-  const handleStatusUpdate = async (newStatus: MartStatus) => {
-    if (!firestore) return;
-    const martStatusRef = doc(firestore, 'mart_status', 'status');
-    // The write will only succeed if the user is authenticated and isManagement() is true in the rules.
-    setDocumentNonBlocking(martStatusRef, { isOpen: newStatus }, { merge: true });
+  const handleStatusUpdate = (newStatus: MartStatus) => {
     onStatusUpdate(newStatus);
     toast({title: 'Mart status updated!'});
   }

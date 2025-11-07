@@ -9,52 +9,53 @@ import type { Complaint, AuthProps } from '@/app/lib/types';
 import { PlusCircle, FileText } from 'lucide-react';
 import ComplaintFormDialog from '@/components/modals/complaint-form-dialog';
 import ComplaintCard from '@/components/complaint-card';
-import { useCollection, useFirestore } from '@/firebase';
-import { collection, Timestamp, doc } from 'firebase/firestore';
-import { addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { useToast } from '@/hooks/use-toast';
 
 const ComplaintsTab = ({ isAdminLoggedIn, isManagementLoggedIn }: AuthProps) => {
   const { toast } = useToast();
   const [isFormOpen, setIsFormOpen] = useState(false);
-  const firestore = useFirestore();
-
-  const complaintsCollectionRef = useMemoFirebase(() => firestore ? collection(firestore, 'complaints') : null, [firestore]);
-  const { data: complaints, isLoading, error } = useCollection<Complaint>(complaintsCollectionRef);
+  
+  const [complaints, setComplaints] = useState<Complaint[]>([
+      { id: '1', villa: 'A-001', title: 'Street light not working', description: 'The light outside my house is flickering.', noted: true, resolved: false, timestamp: new Date(Date.now() - 24 * 3600 * 1000) },
+      { id: '2', villa: 'B-123', title: 'Water leakage', description: 'There is a water leakage issue near the park.', noted: false, resolved: false, timestamp: new Date() },
+  ]);
+  const isLoading = false;
+  const error = null;
 
   const handlePostComplaintClick = () => {
     setIsFormOpen(true);
   };
 
-  const handleSaveComplaint = async (complaintData: Omit<Complaint, 'id' | 'timestamp' | 'noted' | 'resolved'>) => {
-    if (!firestore) return;
+  const handleSaveComplaint = (complaintData: Omit<Complaint, 'id' | 'timestamp' | 'noted' | 'resolved'>) => {
     const newComplaint = {
       ...complaintData,
+      id: (Math.random() + 1).toString(36).substring(7),
       noted: false,
       resolved: false,
-      timestamp: Timestamp.now(),
+      timestamp: new Date(),
     };
     
-    addDocumentNonBlocking(collection(firestore, 'complaints'), newComplaint);
+    setComplaints(prev => [newComplaint, ...prev]);
     toast({ title: `Complaint submitted!` });
     setIsFormOpen(false);
   };
 
-  const handleStatusChange = async (id: string, field: 'noted' | 'resolved', value: boolean) => {
-    if (!firestore) return;
-    const complaintRef = doc(firestore, 'complaints', id);
-    let updateData: Partial<Complaint> = { [field]: value };
-
-    if (field === 'resolved' && value) {
-      updateData.resolvedDate = Timestamp.now();
-    }
-    
-    updateDocumentNonBlocking(complaintRef, updateData);
+  const handleStatusChange = (id: string, field: 'noted' | 'resolved', value: boolean) => {
+    setComplaints(prev => prev.map(c => {
+      if (c.id === id) {
+        const updated = { ...c, [field]: value };
+        if (field === 'resolved' && value) {
+          updated.resolvedDate = new Date();
+        }
+        return updated;
+      }
+      return c;
+    }));
     toast({ title: `Complaint status updated.` });
   };
 
   const sortedComplaints = complaints 
-    ? [...complaints].sort((a, b) => (b.timestamp as Timestamp).toMillis() - (a.timestamp as Timestamp).toMillis())
+    ? [...complaints].sort((a, b) => new Date(b.timestamp as any).getTime() - new Date(a.timestamp as any).getTime())
     : [];
 
   return (

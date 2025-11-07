@@ -9,25 +9,25 @@ import type { AuthProps, EmergencyContact } from '@/app/lib/types';
 import EmergencyContactCard from '@/components/emergency-contact-card';
 import EmergencyContactFormDialog from '@/components/modals/emergency-contact-form-dialog';
 import { useToast } from '@/hooks/use-toast';
-import { useCollection, useFirestore } from '@/firebase';
-import { collection, Timestamp } from 'firebase/firestore';
-import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 const EmergencyTab = ({isAdminLoggedIn}: AuthProps) => {
     const { toast } = useToast();
     const [isFormOpen, setIsFormOpen] = useState(false);
-    const firestore = useFirestore();
+    
+    const [contacts, setContacts] = useState<EmergencyContact[]>([
+        { id: '1', type: 'Plumber', name: 'Ali Hasan', phone: '0300-1112233', description: '24/7 service', timestamp: new Date() },
+        { id: '2', type: 'Electrician', name: 'Rizwan Khan', phone: '0333-4455667', description: 'Available from 9am to 9pm', timestamp: new Date() },
+    ]);
+    const isLoading = false;
+    const error = null;
 
-    const contactsCollectionRef = useMemoFirebase(() => firestore ? collection(firestore, 'emergency_contacts') : null, [firestore]);
-    const { data: contacts, isLoading, error } = useCollection<EmergencyContact>(contactsCollectionRef);
-
-    const handleSaveContact = async (contactData: Omit<EmergencyContact, 'id' | 'timestamp'>) => {
-        if (!firestore) return;
+    const handleSaveContact = (contactData: Omit<EmergencyContact, 'id' | 'timestamp'>) => {
         const newContact = {
           ...contactData,
-          timestamp: Timestamp.now(),
+          id: (Math.random() + 1).toString(36).substring(7),
+          timestamp: new Date(),
         };
-        addDocumentNonBlocking(collection(firestore, 'emergency_contacts'), newContact);
+        setContacts(prev => [...prev, newContact]);
         toast({ title: 'Contact added successfully!' });
         setIsFormOpen(false);
     }

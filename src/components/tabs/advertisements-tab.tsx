@@ -8,37 +8,38 @@ import { adCategories, type AdCategory, type AuthProps, type Ad } from '@/app/li
 import AdFormDialog from '@/components/modals/ad-form-dialog';
 import AdCard from '@/components/ad-card';
 import { PlusCircle, Megaphone } from 'lucide-react';
-import { useCollection, useFirestore } from '@/firebase';
-import { collection, query, where, Timestamp } from 'firebase/firestore';
-import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { useToast } from '@/hooks/use-toast';
 import { AD_EXPIRY_HOURS } from '@/app/lib/data';
+import { Timestamp } from 'firebase/firestore';
+
 
 const AdvertisementsTab = ({ isAdminLoggedIn }: AuthProps) => {
   const { toast } = useToast();
   const [selectedCategory, setSelectedCategory] = useState<AdCategory | 'All Ads'>('All Ads');
   const [isFormOpen, setIsFormOpen] = useState(false);
-  const firestore = useFirestore();
-
-  const adsCollectionRef = useMemoFirebase(() => firestore ? collection(firestore, 'advertisements') : null, [firestore]);
-  const now = Timestamp.now();
-  const activeAdsQuery = useMemoFirebase(() => adsCollectionRef ? query(adsCollectionRef, where('expiry', '>', now)) : null, [adsCollectionRef, now]);
-  const { data: allAds, isLoading, error } = useCollection<Ad>(activeAdsQuery);
   
+  // Mock data for ads
+  const [allAds, setAllAds] = useState<Ad[]>([
+    { id: '1', title: 'Sample Ad 1', description: 'This is a sample ad description.', phone: '123-456-7890', category: 'Property', expiry: Date.now() + 12 * 3600 * 1000, timestamp: new Date() },
+    { id: '2', title: 'Sample Ad 2', description: 'This is another sample ad for food.', phone: '098-765-4321', category: 'Food', expiry: Date.now() + 6 * 3600 * 1000, timestamp: new Date(Date.now() - 3600 * 1000) },
+  ]);
+  const isLoading = false;
+  const error = null;
+
   const handlePostAdClick = () => {
     setIsFormOpen(true);
   };
   
-  const handleSaveAd = async (adData: Omit<Ad, 'id' | 'expiry' | 'timestamp'>) => {
-    if (!firestore) return;
+  const handleSaveAd = (adData: Omit<Ad, 'id' | 'expiry' | 'timestamp'>) => {
     const expiryDate = new Date(Date.now() + AD_EXPIRY_HOURS * 60 * 60 * 1000);
     const newAd = {
       ...adData,
-      timestamp: Timestamp.now(),
-      expiry: Timestamp.fromDate(expiryDate),
+      id: (Math.random() + 1).toString(36).substring(7),
+      timestamp: new Date(),
+      expiry: expiryDate.getTime(),
     };
     
-    addDocumentNonBlocking(collection(firestore, 'advertisements'), newAd);
+    setAllAds(prevAds => [newAd, ...prevAds]);
     toast({ title: `Advertisement posted!` });
     setIsFormOpen(false);
   };
@@ -46,7 +47,8 @@ const AdvertisementsTab = ({ isAdminLoggedIn }: AuthProps) => {
   const filteredAds = allAds
     ? allAds
         .filter(ad => selectedCategory === 'All Ads' || ad.category === selectedCategory)
-        .sort((a, b) => (b.timestamp as Timestamp).toMillis() - (a.timestamp as Timestamp).toMillis())
+        // This is a temporary fix for timestamp type
+        .sort((a, b) => (new Date(b.timestamp as any).getTime()) - (new Date(a.timestamp as any).getTime()))
     : [];
 
   return (
@@ -86,7 +88,7 @@ const AdvertisementsTab = ({ isAdminLoggedIn }: AuthProps) => {
               filteredAds.map(ad => (
                 <AdCard 
                   key={ad.id} 
-                  ad={ad} 
+                  ad={{...ad, expiry: Timestamp.fromMillis(ad.expiry as number)}}
                 />
               ))
             ) : (

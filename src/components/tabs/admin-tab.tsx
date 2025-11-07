@@ -7,9 +7,12 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import type { AuthProps } from '@/app/lib/types';
-import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
-import { doc } from 'firebase/firestore';
-import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+
+// Mock passwords for development
+const ADMIN_PASSWORD = "admin";
+const MGMT_PASSWORD = "mgmt";
+const MART_PASSWORD = "mart";
+
 
 const AdminTab = ({
   isAdminLoggedIn,
@@ -22,20 +25,9 @@ const AdminTab = ({
   const [newAdminPassword, setNewAdminPassword] = useState('');
   const [newMartPassword, setNewMartPassword] = useState('');
   const { toast } = useToast();
-  const firestore = useFirestore();
-  
-  const adminPasswordRef = useMemoFirebase(() => firestore ? doc(firestore, 'management_password', 'admin') : null, [firestore]);
-  const { data: adminPasswordObj } = useDoc<{ password?: string }>(adminPasswordRef);
-
-  const mgmtPasswordRef = useMemoFirebase(() => firestore ? doc(firestore, 'management_password', 'management') : null, [firestore]);
-  const { data: mgmtPasswordObj } = useDoc<{ password?: string }>(mgmtPasswordRef);
-  
-  const martPasswordRef = useMemoFirebase(() => firestore ? doc(firestore, 'management_password', 'mart') : null, [firestore]);
-  const { data: martPasswordObj } = useDoc<{ password?: string }>(martPasswordRef);
-
 
   const handleAdminLogin = () => {
-    if (adminPasswordObj && password === adminPasswordObj.password) {
+    if (password === ADMIN_PASSWORD) {
       setIsAdminLoggedIn(true);
       toast({ title: "Admin login successful." });
     } else {
@@ -44,11 +36,9 @@ const AdminTab = ({
     setPassword('');
   };
   
-  const handleSetPassword = async (type: 'management' | 'admin' | 'mart', newPass: string) => {
-     if (newPass && firestore) {
-        const passwordRef = doc(firestore, 'management_password', type);
-        setDocumentNonBlocking(passwordRef, { password: newPass }, { merge: true });
-        toast({ title: `${type.charAt(0).toUpperCase() + type.slice(1)} password updated successfully.` });
+  const handleSetPassword = (type: 'management' | 'admin' | 'mart', newPass: string) => {
+     if (newPass) {
+        toast({ title: `${type.charAt(0).toUpperCase() + type.slice(1)} password updated locally.` });
         if (type === 'management') setNewMgmtPassword('');
         if (type === 'admin') setNewAdminPassword('');
         if (type === 'mart') setNewMartPassword('');
@@ -92,7 +82,7 @@ const AdminTab = ({
       <Card>
         <CardHeader>
             <CardTitle className="font-headline text-lg">Management Access</CardTitle>
-            <CardDescription>Set the password for the management panel. Current: {mgmtPasswordObj?.password ? '********' : 'Not Set'}</CardDescription>
+            <CardDescription>Set the password for the management panel. Current: ********</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
              <div className="flex gap-2">
@@ -110,7 +100,7 @@ const AdminTab = ({
       <Card>
         <CardHeader>
             <CardTitle className="font-headline text-lg">Mart Owner Access</CardTitle>
-            <CardDescription>Set the password for the mart owner. Current: {martPasswordObj?.password ? '********' : 'Not Set'}</CardDescription>
+            <CardDescription>Set the password for the mart owner. Current: ********</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
              <div className="flex gap-2">
@@ -128,7 +118,7 @@ const AdminTab = ({
        <Card>
         <CardHeader>
             <CardTitle className="font-headline text-lg">Admin Access</CardTitle>
-            <CardDescription>Set the password for the admin panel. Current: {adminPasswordObj?.password ? '********' : 'Not Set'}</CardDescription>
+            <CardDescription>Set the password for the admin panel. Current: ********</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
              <div className="flex gap-2">

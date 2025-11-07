@@ -14,28 +14,17 @@ import MasjidModal from '@/components/modals/masjid-modal';
 import SaimaMartModal from '@/components/modals/saima-mart-modal';
 import { Button } from '@/components/ui/button';
 import type { Tab, MartStatus } from '@/app/lib/types';
-import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
-import { doc } from 'firebase/firestore';
 
 export default function Home() {
   const [activeTab, setActiveTab] = useState<Tab>('villa-locator');
   const [showMasjidModal, setShowMasjidModal] = useState(false);
   const [showSaimaMartModal, setShowSaimaMartModal] = useState(false);
   
-  const firestore = useFirestore();
-  const martStatusRef = useMemoFirebase(() => firestore ? doc(firestore, 'mart_status', 'status') : null, [firestore]);
-  const { data: martStatusData } = useDoc<{isOpen: MartStatus}>(martStatusRef);
   const [martStatus, setMartStatus] = useState<MartStatus>('Mart is Closed');
 
   const [isAdminLoggedIn, setIsAdminLoggedIn] = useState(false);
   const [isManagementLoggedIn, setIsManagementLoggedIn] = useState(false);
   const [isMartOwnerLoggedIn, setIsMartOwnerLoggedIn] = useState(false);
-
-  useEffect(() => {
-    if (martStatusData) {
-      setMartStatus(martStatusData.isOpen);
-    }
-  }, [martStatusData]);
 
   const authProps = {
     isAdminLoggedIn,

@@ -11,9 +11,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { postTypes } from '@/app/lib/data';
 import type { ManagementPost, AuthProps, PostType } from '@/app/lib/types';
 import ManagementPostCard from '@/components/management-post-card';
-import { useCollection, useDoc, useFirestore } from '@/firebase';
-import { collection, doc, Timestamp } from 'firebase/firestore';
-import { addDocumentNonBlocking, updateDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+
+// Mock password
+const MGMT_PASSWORD = "mgmt";
 
 const ManagementTab = ({ 
     isManagementLoggedIn, 
@@ -21,13 +21,13 @@ const ManagementTab = ({
 }: Omit<AuthProps, 'isAdminLoggedIn' | 'setIsAdminLoggedIn' | 'isMartOwnerLoggedIn' | 'setIsMartOwnerLoggedIn'>) => {
   const [password, setPassword] = useState('');
   const { toast } = useToast();
-  const firestore = useFirestore();
   
-  const mgmtPasswordRef = useMemoFirebase(() => firestore ? doc(firestore, 'management_password', 'management') : null, [firestore]);
-  const { data: mgmtPasswordObj } = useDoc<{ password?: string }>(mgmtPasswordRef);
-  
-  const postsCollectionRef = useMemoFirebase(() => firestore ? collection(firestore, 'management_posts') : null, [firestore]);
-  const { data: posts, isLoading, error } = useCollection<ManagementPost>(postsCollectionRef);
+  const [posts, setPosts] = useState<ManagementPost[]>([
+      { id: '1', type: 'Announcement', title: 'Community Meeting', content: 'There will be a community meeting this Friday at 8 PM in the park.', timestamp: new Date(Date.now() - 2 * 24 * 3600 * 1000) },
+      { id: '2', type: 'Maintenance', title: 'Water Tank Cleaning', content: 'Water tanks will be cleaned on Saturday. Please store water.', timestamp: new Date() },
+  ]);
+  const isLoading = false;
+  const error = null;
 
   const [showForm, setShowForm] = useState(false);
   
@@ -37,8 +37,7 @@ const ManagementTab = ({
   const [type, setType] = useState<PostType | ''>('');
   
   const handleManagementLogin = () => {
-      const correctPassword = mgmtPasswordObj?.password;
-      if (correctPassword && password === correctPassword) {
+      if (password === MGMT_PASSWORD) {
         setIsManagementLoggedIn(true);
         toast({ title: "Management login successful." });
       } else {
@@ -55,26 +54,26 @@ const ManagementTab = ({
     setShowForm(false);
   }
 
-  const handlePostSubmit = async (e: React.FormEvent) => {
+  const handlePostSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!firestore || !title || !content || !type) {
+    if (!title || !content || !type) {
       toast({ title: "Please fill all fields.", variant: "destructive" });
       return;
     }
 
-    const postData: Partial<Omit<ManagementPost, 'id'>> = {
+    const postData = {
       title,
       content,
       type,
-      timestamp: Timestamp.now(),
+      timestamp: new Date(),
     };
     
     if (editingPost) {
-      const postRef = doc(firestore, 'management_posts', editingPost.id);
-      updateDocumentNonBlocking(postRef, postData);
+      setPosts(prev => prev.map(p => p.id === editingPost.id ? { ...p, ...postData } : p));
       toast({ title: `Post updated successfully.` });
     } else {
-      addDocumentNonBlocking(collection(firestore, 'management_posts'), postData);
+      const newPost = { ...postData, id: (Math.random() + 1).toString(36).substring(7) };
+      setPosts(prev => [newPost, ...prev]);
       toast({ title: `Post published successfully.` });
     }
     resetForm();
@@ -89,17 +88,15 @@ const ManagementTab = ({
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  const handleDelete = async (id: string) => {
-    if (!firestore) return;
+  const handleDelete = (id: string) => {
     if (window.confirm("Are you sure you want to delete this post?")) {
-        const postRef = doc(firestore, 'management_posts', id);
-        deleteDocumentNonBlocking(postRef);
+        setPosts(prev => prev.filter(p => p.id !== id));
         toast({ title: "Post deleted." });
     }
   }
 
   const sortedPosts = posts 
-    ? [...posts].sort((a, b) => (b.timestamp as Timestamp).toMillis() - (a.timestamp as Timestamp).toMillis())
+    ? [...posts].sort((a, b) => new Date(b.timestamp as any).getTime() - new Date(a.timestamp as any).getTime())
     : [];
 
   if (!isManagementLoggedIn) {
