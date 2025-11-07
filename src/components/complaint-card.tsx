@@ -32,7 +32,7 @@ const ComplaintCard = ({ complaint, onStatusChange, canManage }: ComplaintCardPr
     return "just now";
   }
   
-  const resolvedDate = complaint.resolvedDate ? ((complaint.resolvedDate as Timestamp).toDate()).toLocaleDateString() : '';
+  const resolvedDate = complaint.resolvedDate ? (new Date(complaint.resolvedDate as any)).toLocaleDateString() : '';
 
   return (
       <Card>

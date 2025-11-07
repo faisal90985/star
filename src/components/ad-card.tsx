@@ -13,9 +13,9 @@ interface AdCardProps {
 }
 
 const AdCard = ({ ad }: AdCardProps) => {
-  const expiryTimestamp = (ad.expiry as Timestamp)?.toDate() ?? new Date();
+  const expiryDate = ad.expiry instanceof Timestamp ? ad.expiry.toDate() : new Date(ad.expiry);
   const now = new Date();
-  const hoursLeft = Math.max(0, Math.ceil((expiryTimestamp.getTime() - now.getTime()) / (1000 * 60 * 60)));
+  const hoursLeft = Math.max(0, Math.ceil((expiryDate.getTime() - now.getTime()) / (1000 * 60 * 60)));
 
   return (
       <Card className="flex flex-col">

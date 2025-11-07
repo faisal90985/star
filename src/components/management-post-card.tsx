@@ -17,7 +17,7 @@ interface ManagementPostCardProps {
 }
 
 const ManagementPostCard = ({ post, canManage, onEdit, onDelete }: ManagementPostCardProps) => {
-  const postDate = post.timestamp ? ((post.timestamp as Timestamp).toDate()).toLocaleDateString() : 'recently';
+  const postDate = post.timestamp ? (new Date(post.timestamp as any)).toLocaleDateString() : 'recently';
 
   return (
     <Card>

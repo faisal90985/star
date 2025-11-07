@@ -10,7 +10,6 @@ import AdCard from '@/components/ad-card';
 import { PlusCircle, Megaphone } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { AD_EXPIRY_HOURS } from '@/app/lib/data';
-import { Timestamp } from 'firebase/firestore';
 
 interface AdFormData {
     category: AdCategory;
@@ -105,7 +104,7 @@ const AdvertisementsTab = ({ isAdminLoggedIn }: AuthProps) => {
               filteredAds.map(ad => (
                 <AdCard 
                   key={ad.id} 
-                  ad={{...ad, expiry: Timestamp.fromMillis(ad.expiry as number)}}
+                  ad={ad}
                 />
               ))
             ) : (
