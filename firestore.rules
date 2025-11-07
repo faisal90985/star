@@ -146,13 +146,13 @@ service cloud.firestore {
     /**
      * @description Rules for the /mart_status collection.
      * @path /mart_status/{statusId}
-     * @allow (get, list) Any user can read the mart status.
-     * @deny (create, update, delete) Only management can manage the mart status.
+     * @allow (read) Any user can read the mart status.
+     * @deny (write) Only management can manage the mart status.
      * @principle Public read, admin-only write access to the mart status.
      */
     match /mart_status/{statusId} {
-      allow get, list: if true;
-      allow create, update, delete: if isManagement();
+      allow read: if true;
+      allow write: if isManagement();
     }
   }
 }
