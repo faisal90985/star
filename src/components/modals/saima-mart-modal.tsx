@@ -45,6 +45,7 @@ const SaimaMartModal = ({ isOpen, onOpenChange, martStatus, onStatusUpdate, isAd
   };
 
   const handleLogin = () => {
+    // This login is now just for showing the UI, the actual security is in firestore.rules
     if (martPasswordObj && password === martPasswordObj.password) {
       setIsMartOwnerLoggedIn(true);
       toast({ title: 'Mart owner login successful.' });
@@ -62,6 +63,7 @@ const SaimaMartModal = ({ isOpen, onOpenChange, martStatus, onStatusUpdate, isAd
   const handleStatusUpdate = async (newStatus: MartStatus) => {
     if (!firestore) return;
     const martStatusRef = doc(firestore, 'mart_status', 'status');
+    // The write will only succeed if the user is authenticated and isManagement() is true in the rules.
     setDocumentNonBlocking(martStatusRef, { isOpen: newStatus }, { merge: true });
     onStatusUpdate(newStatus);
     toast({title: 'Mart status updated!'});

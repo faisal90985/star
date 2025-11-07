@@ -38,7 +38,15 @@ service cloud.firestore {
      * @return {boolean} True if the management password exists, false otherwise.
      */
     function isManagement() {
-      return exists(/databases/$(database)/documents/management_password/management);
+      return exists(/databases/$(database)/documents/management_password/management) || exists(/databases/$(database)/documents/management_password/admin);
+    }
+    
+    /**
+     * @description Checks if the user is an admin.
+     * @return {boolean} True if the user is an admin, false otherwise.
+     */
+    function isAdmin() {
+        return exists(/databases/$(database)/documents/management_password/admin);
     }
 
     /**
@@ -128,11 +136,11 @@ service cloud.firestore {
     /**
      * @description Rules for the /management_password collection.
      * @path /management_password/{passwordId}
-     * @deny (get, list, create, update, delete) Only management can manage the management password.
+     * @deny (get, list, create, update, delete) Only admins can manage the management password.
      * @principle Admin-only write access to the management password.
      */
     match /management_password/{passwordId} {
-      allow get, list, create, update, delete: if isManagement();
+      allow get, list, create, update, delete: if isAdmin();
     }
 
     /**
